@@ -1,58 +1,893 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Shortcut GUI</title>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="https://www.w3schools.com/w3css/5/w3.css">
-  <link rel="stylesheet" href="https://fonts.gooeapis.com/css?family=Raleway">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shortcut GUI — For Apple Shortcuts</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body, h1 { font-family: "Raleway", sans-serif; }
-    body, html { height: 100%; margin: 0; }
-
-    .bgimg {
-      background: linear-gradient(to bottom, #826A9E, #a38fbd);
-      min-height: 100%;
-      background-position: center;
-      background-size: cover;
+    * {
+      box-sizing: border-box;
     }
 
-    .logo-img {
-      height: 60px;
-      width: auto;
+    html {
+      scroll-behavior: smooth;
+      background-color: #050505;
+      color: #f5f5f7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
     }
 
-    .download-link {
-      text-decoration: none;
-      color: white;
-      font-size: 20px;
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: #050505;
+      color: #f5f5f7;
+      overflow-x: hidden;
     }
 
-    .download-link:hover {
-      text-decoration: underline;
-      color: #ddd;
+    /* Liquid Glass Surfaces */
+    .liquid-glass-nav {
+      background: rgba(16, 18, 16, 0.58);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+        0 16px 40px -12px rgba(0, 0, 0, 0.75);
+    }
+
+    .liquid-glass-card {
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.085) 0%,
+        rgba(255, 255, 255, 0.03) 50%,
+        rgba(163, 255, 18, 0.04) 100%
+      );
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
+        0 24px 48px -16px rgba(0, 0, 0, 0.8);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .liquid-glass-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .liquid-glass-pill {
+      background: rgba(20, 22, 20, 0.62);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+        0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+
+    /* BlurText word reveal animation */
+    .blur-word {
+      display: inline-block;
+      opacity: 0;
+      filter: blur(12px);
+      transform: translateY(16px) scale(0.95);
+      transition:
+        opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .blur-word.revealed {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0px) scale(1);
+    }
+
+    /* Spotlight overlay inside cards */
+    .spotlight-overlay {
+      position: absolute;
+      inset: -1px;
+      border-radius: 28px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Magnet wrapper */
+    .magnet-inner {
+      display: inline-block;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Dock tab scaling */
+    .dock-tab {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    @media (min-width: 640px) {
+      .dock-tab.is-hovered {
+        transform: scale(1.06);
+      }
+      .dock-tab.is-neighbor {
+        transform: scale(1.02);
+      }
     }
   </style>
 </head>
-<body>
+<body class="selection:bg-[#A3FF12] selection:text-[#050505]">
+  <!-- 1. Subtle Lime Green Dab Canvas Backdrop -->
+  <canvas id="limeDabCanvas" aria-hidden="true" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
 
-<div class="bgimg w3-display-container w3-animate-opacity w3-text-white">
-  <!-- Logo -->
-  <div class="w3-display-topleft w3-padding-large w3-xlarge">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Apple_Shortcuts_Logo.jpg/640px-Apple_Shortcuts_Logo.jpg" alt="Logo" class="logo-img">
-  </div>
+  <!-- Floating Apple Liquid Glass Navigation Bar -->
+  <header class="sticky top-4 z-40 px-4 sm:px-6 lg:px-8">
+    <nav aria-label="Primary Navigation" class="liquid-glass-nav max-w-5xl mx-auto rounded-full px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+      <a href="#top" class="flex items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-[#A3FF12]">
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Apple_Shortcuts_Logo.jpg/640px-Apple_Shortcuts_Logo.jpg"
+          alt="Apple Shortcuts Logo"
+          onerror="this.src='https://placehold.co/72x72/141614/A3FF12?text=SG'"
+          class="w-9 h-9 rounded-[10px] object-cover border border-white/25 shadow-sm"
+        />
+        <div class="flex flex-col">
+          <span class="text-sm sm:text-base font-semibold tracking-tight text-white leading-tight">
+            Shortcut GUI
+          </span>
+          <span class="text-[11px] text-[#A1A1A6] leading-tight hidden sm:inline">
+            for Apple Shortcuts
+          </span>
+        </div>
+      </a>
 
-  <!-- Center content -->
-  <div class="w3-display-middle">
-    <h1 class="w3-jumbo w3-animate-top">GUI</h1>
-    <hr class="w3-border-grey" style="margin:auto;width:40%">
-    <p class="w3-large w3-center">
-      <a class="download-link" href="https://github.com/updatetesting1234/Gui2-udpate/blob/main/README.md" target="_blank">The only shortcut you will ever need for school! Download Here</a>
-    </p>
-  </div>
+      <div class="hidden md:flex items-center gap-6 text-sm text-[#D1D1D6]">
+        <a href="#features" class="hover:text-[#A3FF12] transition-colors py-1">Features</a>
+        <a href="#preview" class="hover:text-[#A3FF12] transition-colors py-1">Shortcut Menu</a>
+        <a href="#install" class="hover:text-[#A3FF12] transition-colors py-1">How It Works</a>
+      </div>
 
-  <div class="w3-display-bottomleft w3-padding-large"></div>
-</div>
+      <a
+        href="https://github.com/updatetesting1234/Gui2-udpate/blob/main/README.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-1.5 bg-[#A3FF12] hover:bg-[#b5ff3b] text-[#050505] font-semibold text-xs sm:text-sm px-4 py-2.5 min-h-[40px] rounded-full transition-all shadow-[0_0_20px_rgba(163,255,18,0.3)] focus-visible:outline-2 focus-visible:outline-white"
+      >
+        <span>Get Shortcut</span>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+    </nav>
+  </header>
 
+  <!-- Main Content -->
+  <main id="top" class="relative z-10">
+    <!-- HERO SECTION -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 sm:pb-24 text-center">
+      <!-- Pill Eyebrow -->
+      <div class="liquid-glass-pill inline-flex items-center gap-2.5 px-4 py-2 rounded-full mb-8">
+        <span class="w-2 h-2 rounded-full bg-[#A3FF12]"></span>
+        <span class="text-xs sm:text-sm font-medium text-white/90 tracking-tight">
+          Built natively for iOS &amp; iPadOS Apple Shortcuts
+        </span>
+      </div>
+
+      <!-- 2. BlurText Display Headline -->
+      <h1 id="heroHeadline" class="text-4xl sm:text-6xl lg:text-[68px] font-bold tracking-[-0.03em] leading-[1.06] text-white max-w-4xl mx-auto">
+        The only shortcut you will ever need for school.
+      </h1>
+
+      <!-- Subtitle -->
+      <p class="mt-6 text-base sm:text-xl text-[#D1D1D6] max-w-2xl mx-auto leading-relaxed font-normal">
+        Shortcut GUI brings a curated games list, a graphing calculator, live chat rooms, and everyday school utilities together inside one clean Apple Shortcut.
+      </p>
+
+      <!-- Primary CTA Cluster with 4. Magnet Pull -->
+      <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div class="magnet-wrap inline-block" data-strength="0.25">
+          <div class="magnet-inner">
+            <a
+              href="https://github.com/updatetesting1234/Gui2-udpate/blob/main/README.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2.5 bg-[#A3FF12] hover:bg-[#b8ff47] text-[#050505] font-semibold text-base px-8 py-4 min-h-[54px] rounded-full transition-all shadow-[0_0_36px_rgba(163,255,18,0.4)] focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <span>Download Here</span>
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <a
+          href="#features"
+          class="liquid-glass-pill inline-flex items-center justify-center gap-2 text-white hover:bg-white/10 font-medium text-base px-7 py-4 min-h-[54px] rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-[#A3FF12]"
+        >
+          <span>Explore Features</span>
+        </a>
+      </div>
+
+      <!-- Honest At-a-Glance Strip -->
+      <div class="mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
+        <div class="liquid-glass-pill rounded-2xl px-5 py-4 flex items-center justify-center gap-3">
+          <svg class="w-5 h-5 text-[#A3FF12] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          <span class="text-sm font-medium text-white">Runs in Apple Shortcuts</span>
+        </div>
+        <div class="liquid-glass-pill rounded-2xl px-5 py-4 flex items-center justify-center gap-3">
+          <svg class="w-5 h-5 text-[#A3FF12] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          <span class="text-sm font-medium text-white">No App Store Required</span>
+        </div>
+        <div class="liquid-glass-pill rounded-2xl px-5 py-4 flex items-center justify-center gap-3">
+          <svg class="w-5 h-5 text-[#A3FF12] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span class="text-sm font-medium text-white">Updated via GitHub</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE SHORTCUT MENU PREVIEW (5. ShortcutActionDock + 3. SpotlightCard) -->
+    <section id="preview" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+      <div class="text-center mb-8">
+        <span class="text-xs font-semibold uppercase tracking-widest text-[#A3FF12]">
+          Inside the Shortcut
+        </span>
+        <h2 class="mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-white">
+          Everything organized in one tap
+        </h2>
+        <p class="mt-2 text-sm sm:text-base text-[#A1A1A6] max-w-xl mx-auto">
+          Select a category below to preview what opens when you run Shortcut GUI on your iPhone or iPad.
+        </p>
+      </div>
+
+      <!-- Interactive Dock Switcher -->
+      <div
+        id="shortcutDock"
+        role="tablist"
+        aria-label="Shortcut Menu Modules"
+        class="liquid-glass-pill p-2 rounded-[26px] flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 max-w-2xl mx-auto"
+      >
+        <button
+          type="button"
+          role="tab"
+          data-module="games"
+          aria-selected="true"
+          class="dock-tab flex items-center gap-2.5 px-4 py-3 min-h-[46px] rounded-[18px] text-sm cursor-pointer bg-[#A3FF12] text-[#050505] font-semibold shadow-[0_0_24px_rgba(163,255,18,0.35)] focus-visible:outline-2 focus-visible:outline-[#A3FF12]"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
+          <span>Games List</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          data-module="graphing"
+          aria-selected="false"
+          class="dock-tab flex items-center gap-2.5 px-4 py-3 min-h-[46px] rounded-[18px] text-sm font-medium cursor-pointer text-white/85 hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#A3FF12]"
+        >
+          <svg class="w-4 h-4 shrink-0 text-[#A3FF12]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Graphing Calc</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          data-module="chat"
+          aria-selected="false"
+          class="dock-tab flex items-center gap-2.5 px-4 py-3 min-h-[46px] rounded-[18px] text-sm font-medium cursor-pointer text-white/85 hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#A3FF12]"
+        >
+          <svg class="w-4 h-4 shrink-0 text-[#A3FF12]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Chat Rooms</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          data-module="utilities"
+          aria-selected="false"
+          class="dock-tab flex items-center gap-2.5 px-4 py-3 min-h-[46px] rounded-[18px] text-sm font-medium cursor-pointer text-white/85 hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#A3FF12]"
+        >
+          <svg class="w-4 h-4 shrink-0 text-[#A3FF12]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>School Utilities</span>
+        </button>
+      </div>
+
+      <!-- Simulated iOS Apple Shortcut Sheet Preview inside SpotlightCard -->
+      <div class="mt-8 max-w-3xl mx-auto">
+        <div class="spotlight-card liquid-glass-card relative overflow-hidden rounded-[28px] p-6 sm:p-8">
+          <div class="spotlight-overlay" aria-hidden="true"></div>
+          <div aria-hidden="true" class="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"></div>
+
+          <div class="relative z-10">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+              <div class="flex items-center gap-3.5">
+                <div id="previewIconBox" class="w-12 h-12 rounded-2xl bg-[#A3FF12]/15 border border-[#A3FF12]/35 flex items-center justify-center text-[#A3FF12]">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
+                </div>
+                <div>
+                  <h3 id="previewTitle" class="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                    Curated Games List
+                  </h3>
+                  <span id="previewBadge" class="text-xs font-medium text-[#A3FF12]">
+                    Arcade &amp; Casual
+                  </span>
+                </div>
+              </div>
+
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1A6] bg-white/5 border border-white/10 px-3 py-1.5 rounded-full self-start sm:self-auto">
+                <svg class="w-3.5 h-3.5 text-[#A3FF12]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                <span>Shortcut Menu Module</span>
+              </span>
+            </div>
+
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+              <!-- Description & Bullet Highlights -->
+              <div class="md:col-span-7 space-y-4">
+                <p id="previewSummary" class="text-sm sm:text-base text-[#E5E5EA] leading-relaxed">
+                  Browse a built-in directory of lightweight browser games right inside the Apple Shortcut menu. Tap any title from the list to launch immediately without installing extra apps.
+                </p>
+                <ul id="previewHighlights" class="space-y-2.5 pt-1">
+                  <!-- Populated dynamically -->
+                </ul>
+              </div>
+
+              <!-- Native iOS Shortcut Prompt Preview -->
+              <div class="md:col-span-5 bg-black/55 border border-white/15 rounded-2xl p-4">
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+                  <div class="flex items-center gap-2">
+                    <img
+                      src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Apple_Shortcuts_Logo.jpg/640px-Apple_Shortcuts_Logo.jpg"
+                      alt=""
+                      aria-hidden="true"
+                      onerror="this.style.display='none'"
+                      class="w-5 h-5 rounded-[5px] object-cover"
+                    />
+                    <span class="text-xs font-semibold text-white">Shortcut GUI</span>
+                  </div>
+                  <span class="text-[11px] text-[#A1A1A6]">Choose from menu</span>
+                </div>
+
+                <div id="previewMenuRows" class="space-y-2">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOUR CORE FEATURES GRID (3. SpotlightCards) -->
+    <section id="features" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
+      <div class="text-center mb-12">
+        <span class="text-xs font-semibold uppercase tracking-widest text-[#A3FF12]">
+          What's Included
+        </span>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          Four tools packed into one shortcut
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Card 1: Games List -->
+        <div class="spotlight-card liquid-glass-card relative overflow-hidden rounded-[28px] p-7 flex flex-col justify-between">
+          <div class="spotlight-overlay" aria-hidden="true"></div>
+          <div aria-hidden="true" class="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"></div>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-12 h-12 rounded-2xl bg-[#A3FF12]/15 border border-[#A3FF12]/30 flex items-center justify-center text-[#A3FF12]">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
+              </div>
+              <span class="text-xs font-medium text-[#A1A1A6] bg-white/5 border border-white/10 px-3 py-1 rounded-full">
+                Arcade &amp; Casual
+              </span>
+            </div>
+            <h3 class="text-xl font-bold text-white tracking-tight mb-2.5">Curated Games List</h3>
+            <p class="text-sm sm:text-base text-[#D1D1D6] leading-relaxed">
+              Browse a built-in directory of lightweight browser games right inside the Apple Shortcut menu. Tap any title from the list to launch immediately without installing extra apps.
+            </p>
+          </div>
+          <div class="relative z-10 mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-[#A1A1A6]">
+            <span>Included in Shortcut GUI</span>
+            <span class="text-[#A3FF12] font-medium">Ready on iOS &amp; iPadOS</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Graphing Calculator -->
+        <div class="spotlight-card liquid-glass-card relative overflow-hidden rounded-[28px] p-7 flex flex-col justify-between">
+          <div class="spotlight-overlay" aria-hidden="true"></div>
+          <div aria-hidden="true" class="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"></div>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-12 h-12 rounded-2xl bg-[#A3FF12]/15 border border-[#A3FF12]/30 flex items-center justify-center text-[#A3FF12]">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              </div>
+              <span class="text-xs font-medium text-[#A1A1A6] bg-white/5 border border-white/10 px-3 py-1 rounded-full">
+                Math &amp; Science
+              </span>
+            </div>
+            <h3 class="text-xl font-bold text-white tracking-tight mb-2.5">Graphing Calculator</h3>
+            <p class="text-sm sm:text-base text-[#D1D1D6] leading-relaxed">
+              Access a clean graphing calculator directly from your Shortcut sheet whenever you need to visualize functions, check homework equations, or inspect intercepts in class.
+            </p>
+          </div>
+          <div class="relative z-10 mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-[#A1A1A6]">
+            <span>Included in Shortcut GUI</span>
+            <span class="text-[#A3FF12] font-medium">Ready on iOS &amp; iPadOS</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Chat Rooms -->
+        <div class="spotlight-card liquid-glass-card relative overflow-hidden rounded-[28px] p-7 flex flex-col justify-between">
+          <div class="spotlight-overlay" aria-hidden="true"></div>
+          <div aria-hidden="true" class="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"></div>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-12 h-12 rounded-2xl bg-[#A3FF12]/15 border border-[#A3FF12]/30 flex items-center justify-center text-[#A3FF12]">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <span class="text-xs font-medium text-[#A1A1A6] bg-white/5 border border-white/10 px-3 py-1 rounded-full">
+                Social &amp; Study
+              </span>
+            </div>
+            <h3 class="text-xl font-bold text-white tracking-tight mb-2.5">Live Chat Rooms</h3>
+            <p class="text-sm sm:text-base text-[#D1D1D6] leading-relaxed">
+              Jump into shared chat rooms with friends straight from the Shortcut GUI launcher. Coordinate study sessions, share high scores, and stay connected across classes.
+            </p>
+          </div>
+          <div class="relative z-10 mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-[#A1A1A6]">
+            <span>Included in Shortcut GUI</span>
+            <span class="text-[#A3FF12] font-medium">Ready on iOS &amp; iPadOS</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Extra School Utilities -->
+        <div class="spotlight-card liquid-glass-card relative overflow-hidden rounded-[28px] p-7 flex flex-col justify-between">
+          <div class="spotlight-overlay" aria-hidden="true"></div>
+          <div aria-hidden="true" class="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"></div>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-12 h-12 rounded-2xl bg-[#A3FF12]/15 border border-[#A3FF12]/30 flex items-center justify-center text-[#A3FF12]">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              </div>
+              <span class="text-xs font-medium text-[#A1A1A6] bg-white/5 border border-white/10 px-3 py-1 rounded-full">
+                Daily Toolkit
+              </span>
+            </div>
+            <h3 class="text-xl font-bold text-white tracking-tight mb-2.5">Extra School Utilities</h3>
+            <p class="text-sm sm:text-base text-[#D1D1D6] leading-relaxed">
+              Packed with practical everyday helpers built for students, including quick unit conversions, study timers, note helpers, and one-tap GitHub update checks.
+            </p>
+          </div>
+          <div class="relative z-10 mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-[#A1A1A6]">
+            <span>Included in Shortcut GUI</span>
+            <span class="text-[#A3FF12] font-medium">Ready on iOS &amp; iPadOS</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS / INSTALL STEPS -->
+    <section id="install" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+      <div class="spotlight-card liquid-glass-card relative overflow-hidden rounded-[28px] p-8 sm:p-12">
+        <div class="spotlight-overlay" aria-hidden="true"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"></div>
+
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#A3FF12]">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+              <span>Quick Setup</span>
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-bold tracking-tight text-white">
+              Add Shortcut GUI in seconds
+            </h2>
+            <p class="text-sm sm:text-base text-[#D1D1D6] leading-relaxed">
+              Shortcut GUI runs using Apple's built-in Shortcuts app. Open our GitHub README to grab the latest iCloud Shortcut link and add it directly to your library.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+              <div class="bg-black/45 border border-white/10 rounded-2xl p-4">
+                <div class="text-xs font-semibold text-[#A3FF12] mb-1">Step 1</div>
+                <div class="text-sm font-semibold text-white">Open GitHub</div>
+                <p class="text-xs text-[#A1A1A6] mt-1">
+                  Visit the Gui2-udpate README page using the download button.
+                </p>
+              </div>
+              <div class="bg-black/45 border border-white/10 rounded-2xl p-4">
+                <div class="text-xs font-semibold text-[#A3FF12] mb-1">Step 2</div>
+                <div class="text-sm font-semibold text-white">Add Shortcut</div>
+                <p class="text-xs text-[#A1A1A6] mt-1">
+                  Tap the install link to import Shortcut GUI into Apple Shortcuts.
+                </p>
+              </div>
+              <div class="bg-black/45 border border-white/10 rounded-2xl p-4">
+                <div class="text-xs font-semibold text-[#A3FF12] mb-1">Step 3</div>
+                <div class="text-sm font-semibold text-white">Launch &amp; Play</div>
+                <p class="text-xs text-[#A1A1A6] mt-1">
+                  Run it from your Home Screen or Shortcuts widget anytime.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col items-center text-center bg-black/50 border border-white/15 rounded-[24px] p-7">
+            <img
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Apple_Shortcuts_Logo.jpg/640px-Apple_Shortcuts_Logo.jpg"
+              alt="Apple Shortcuts Logo"
+              onerror="this.src='https://placehold.co/128x128/141614/A3FF12?text=SG'"
+              class="w-16 h-16 rounded-[18px] object-cover border border-white/25 mb-4 shadow-lg"
+            />
+            <h3 class="text-xl font-bold text-white">Shortcut GUI</h3>
+            <p class="text-xs text-[#A1A1A6] mt-1 mb-6">
+              Games List, Graphing Calculator, Chat Rooms &amp; More
+            </p>
+            <div class="magnet-wrap inline-block w-full" data-strength="0.22">
+              <div class="magnet-inner w-full">
+                <a
+                  href="https://github.com/updatetesting1234/Gui2-udpate/blob/main/README.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="w-full inline-flex items-center justify-center gap-2 bg-[#A3FF12] hover:bg-[#b8ff47] text-[#050505] font-semibold text-sm px-7 py-4 min-h-[50px] rounded-full transition-all shadow-[0_0_28px_rgba(163,255,18,0.35)] focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <span>Download Here</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+                </a>
+              </div>
+            </div>
+            <span class="mt-3 text-[11px] text-[#A1A1A6]">
+              Hosted on GitHub at updatetesting1234/Gui2-udpate
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Liquid Glass Footer -->
+  <footer class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12">
+    <div class="liquid-glass-pill rounded-full px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#A1A1A6]">
+      <div class="flex items-center gap-2.5">
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Apple_Shortcuts_Logo.jpg/640px-Apple_Shortcuts_Logo.jpg"
+          alt=""
+          aria-hidden="true"
+          onerror="this.style.display='none'"
+          class="w-5 h-5 rounded-[5px] object-cover"
+        />
+        <span class="text-white font-medium">Shortcut GUI</span>
+        <span>for Apple Shortcuts</span>
+      </div>
+
+      <a
+        href="https://github.com/updatetesting1234/Gui2-udpate/blob/main/README.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-[#A3FF12] hover:underline font-medium inline-flex items-center gap-1"
+      >
+        <span>GitHub Release &amp; README</span>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. Interactive Lime Green Dab Canvas Background
+         ===================================================================== */
+      const canvas = document.getElementById('limeDabCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const pointer = {
+        targetX: window.innerWidth * 0.5,
+        targetY: window.innerHeight * 0.42,
+        currentX: window.innerWidth * 0.5,
+        currentY: window.innerHeight * 0.42,
+        active: false
+      };
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        canvas.style.width = window.innerWidth + 'px';
+        canvas.style.height = window.innerHeight + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('mousemove', function (e) {
+        pointer.targetX = e.clientX;
+        pointer.targetY = e.clientY;
+        pointer.active = true;
+      }, { passive: true });
+
+      window.addEventListener('touchmove', function (e) {
+        if (e.touches && e.touches.length > 0) {
+          pointer.targetX = e.touches[0].clientX;
+          pointer.targetY = e.touches[0].clientY;
+          pointer.active = true;
+        }
+      }, { passive: true });
+
+      let time = 0;
+
+      function renderCanvas() {
+        time += 0.015;
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        if (!pointer.active) {
+          pointer.targetX = width * 0.5 + Math.cos(time * 0.65) * 40;
+          pointer.targetY = height * 0.42 + Math.sin(time * 0.55) * 30;
+        }
+
+        pointer.currentX += (pointer.targetX - pointer.currentX) * 0.055;
+        pointer.currentY += (pointer.targetY - pointer.currentY) * 0.055;
+
+        // Pure obsidian backdrop
+        ctx.fillStyle = '#050505';
+        ctx.fillRect(0, 0, width, height);
+
+        const minDim = Math.min(width, height);
+        const driftX = Math.cos(time * 0.8) * 14;
+        const driftY = Math.sin(time * 0.65) * 12;
+
+        const dabX = pointer.currentX + driftX;
+        const dabY = pointer.currentY + driftY;
+
+        // Primary soft-feathered radial dab of lime green color
+        const dabRadius = minDim * 0.34;
+        const grad = ctx.createRadialGradient(dabX, dabY, 0, dabX, dabY, dabRadius);
+        grad.addColorStop(0, 'rgba(163, 255, 18, 0.22)');
+        grad.addColorStop(0.32, 'rgba(110, 215, 24, 0.10)');
+        grad.addColorStop(0.68, 'rgba(50, 160, 45, 0.03)');
+        grad.addColorStop(1, 'rgba(5, 5, 5, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Subtle counter-parallax lime whisper
+        const whisperX = width * 0.5 - (pointer.currentX - width * 0.5) * 0.16;
+        const whisperY = height * 0.5 - (pointer.currentY - height * 0.5) * 0.16;
+        const whisperRadius = minDim * 0.22;
+        const whisperGrad = ctx.createRadialGradient(whisperX, whisperY, 0, whisperX, whisperY, whisperRadius);
+        whisperGrad.addColorStop(0, 'rgba(163, 255, 18, 0.07)');
+        whisperGrad.addColorStop(0.55, 'rgba(50, 215, 75, 0.02)');
+        whisperGrad.addColorStop(1, 'rgba(5, 5, 5, 0)');
+        ctx.fillStyle = whisperGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        requestAnimationFrame(renderCanvas);
+      }
+
+      window.onload = function () {
+        renderCanvas();
+      };
+
+      /* =====================================================================
+         2. BlurText Staggered Word Entrance
+         ===================================================================== */
+      const headlineEl = document.getElementById('heroHeadline');
+      if (headlineEl) {
+        const rawText = headlineEl.textContent.trim();
+        const words = rawText.split(/\s+/);
+        headlineEl.innerHTML = '';
+        headlineEl.classList.add('inline-flex', 'flex-wrap', 'justify-center', 'gap-x-[0.26em]', 'gap-y-1');
+
+        words.forEach(function (word, idx) {
+          const span = document.createElement('span');
+          span.textContent = word;
+          span.className = 'blur-word';
+          span.style.transitionDelay = (idx * 65) + 'ms';
+          headlineEl.appendChild(span);
+        });
+
+        setTimeout(function () {
+          headlineEl.querySelectorAll('.blur-word').forEach(function (span) {
+            span.classList.add('revealed');
+          });
+        }, 70);
+      }
+
+      /* =====================================================================
+         3. SpotlightCard Cursor Specular Sheen
+         ===================================================================== */
+      document.querySelectorAll('.spotlight-card').forEach(function (card) {
+        const overlay = card.querySelector('.spotlight-overlay');
+        if (!overlay) return;
+
+        card.addEventListener('mousemove', function (e) {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          overlay.style.opacity = '1';
+          overlay.style.background =
+            'radial-gradient(420px circle at ' + x + 'px ' + y + 'px, rgba(163, 255, 18, 0.16), rgba(50, 215, 75, 0.05) 45%, transparent 75%)';
+        });
+
+        card.addEventListener('mouseleave', function () {
+          overlay.style.opacity = '0';
+        });
+      });
+
+      /* =====================================================================
+         4. Magnet CTA Pull
+         ===================================================================== */
+      document.querySelectorAll('.magnet-wrap').forEach(function (wrap) {
+        const inner = wrap.querySelector('.magnet-inner');
+        const strength = parseFloat(wrap.getAttribute('data-strength')) || 0.25;
+        if (!inner) return;
+
+        wrap.addEventListener('mousemove', function (e) {
+          const rect = wrap.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          const centerY = rect.top + rect.height / 2;
+          const dx = (e.clientX - centerX) * strength;
+          const dy = (e.clientY - centerY) * strength;
+          inner.style.transition = 'transform 0.12s ease-out';
+          inner.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0)';
+        });
+
+        wrap.addEventListener('mouseleave', function () {
+          inner.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
+          inner.style.transform = 'translate3d(0px, 0px, 0)';
+        });
+      });
+
+      /* =====================================================================
+         5. ShortcutActionDock & Module Preview Switcher
+         ===================================================================== */
+      const MODULES = {
+        games: {
+          title: 'Curated Games List',
+          badge: 'Arcade & Casual',
+          iconSvg: '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="2"/></svg>',
+          summary:
+            'Browse a built-in directory of lightweight browser games right inside the Apple Shortcut menu. Tap any title from the list to launch immediately without installing extra apps.',
+          highlights: [
+            'Organized category menu inside Apple Shortcuts',
+            'Instant launch directly from your iPhone or iPad Home Screen',
+            'Regularly expanded with new community-requested games'
+          ],
+          menu: [
+            { label: 'Arcade Classics', detail: 'Quick-play action titles' },
+            { label: 'Puzzle & Logic', detail: 'Brainteasers for study hall' },
+            { label: '3D & Endless Runners', detail: 'Touch-friendly favorites' }
+          ]
+        },
+        graphing: {
+          title: 'Graphing Calculator',
+          badge: 'Math & Science',
+          iconSvg: '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>',
+          summary:
+            'Access a clean graphing calculator directly from your Shortcut sheet whenever you need to visualize functions, check homework equations, or inspect intercepts in class.',
+          highlights: [
+            'Plot algebraic and trigonometric functions on the spot',
+            'Zoom and inspect key points without carrying a separate device',
+            'Opens in a single tap from your Shortcuts widget'
+          ],
+          menu: [
+            { label: 'Function Plotter', detail: 'Visualize equations cleanly' },
+            { label: 'Scientific Evaluation', detail: 'Trig, logs, and roots' },
+            { label: 'Quick Reference', detail: 'Formulas and constants' }
+          ]
+        },
+        chat: {
+          title: 'Live Chat Rooms',
+          badge: 'Social & Study',
+          iconSvg: '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+          summary:
+            'Jump into shared chat rooms with friends straight from the Shortcut GUI launcher. Coordinate study sessions, share high scores, and stay connected across classes.',
+          highlights: [
+            'Fast room switching directly from the Shortcut prompt',
+            'No separate App Store download or heavy client required',
+            'Built for quick check-ins between periods'
+          ],
+          menu: [
+            { label: 'General Lobby', detail: 'Hangout and group chat' },
+            { label: 'Homework Help', detail: 'Ask classmates quick questions' },
+            { label: 'Game Lobbies', detail: 'Compare runs and scores' }
+          ]
+        },
+        utilities: {
+          title: 'Extra School Utilities',
+          badge: 'Daily Toolkit',
+          iconSvg: '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+          summary:
+            'Packed with practical everyday helpers built for students, including quick unit conversions, study timers, note helpers, and one-tap GitHub update checks.',
+          highlights: [
+            'Quick unit and measurement conversions for science classes',
+            'Built-in update checker linked to our GitHub repository',
+            'Lightweight native Apple Shortcuts menu architecture'
+          ],
+          menu: [
+            { label: 'Unit Converter', detail: 'Length, temp, mass, angles' },
+            { label: 'Study Timer', detail: 'Focus intervals for assignments' },
+            { label: 'Check for Updates', detail: 'Sync latest GitHub release' }
+          ]
+        }
+      };
+
+      const dockTabs = Array.from(document.querySelectorAll('.dock-tab'));
+      const previewIconBox = document.getElementById('previewIconBox');
+      const previewTitle = document.getElementById('previewTitle');
+      const previewBadge = document.getElementById('previewBadge');
+      const previewSummary = document.getElementById('previewSummary');
+      const previewHighlights = document.getElementById('previewHighlights');
+      const previewMenuRows = document.getElementById('previewMenuRows');
+
+      function selectModule(moduleId) {
+        const mod = MODULES[moduleId] || MODULES.games;
+
+        dockTabs.forEach(function (btn) {
+          const isActive = btn.getAttribute('data-module') === moduleId;
+          const svg = btn.querySelector('svg');
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+
+          if (isActive) {
+            btn.className =
+              'dock-tab flex items-center gap-2.5 px-4 py-3 min-h-[46px] rounded-[18px] text-sm cursor-pointer bg-[#A3FF12] text-[#050505] font-semibold shadow-[0_0_24px_rgba(163,255,18,0.35)] focus-visible:outline-2 focus-visible:outline-[#A3FF12]';
+            if (svg) svg.classList.remove('text-[#A3FF12]');
+          } else {
+            btn.className =
+              'dock-tab flex items-center gap-2.5 px-4 py-3 min-h-[46px] rounded-[18px] text-sm font-medium cursor-pointer text-white/85 hover:text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#A3FF12]';
+            if (svg) svg.classList.add('text-[#A3FF12]');
+          }
+        });
+
+        previewIconBox.innerHTML = mod.iconSvg;
+        previewTitle.textContent = mod.title;
+        previewBadge.textContent = mod.badge;
+        previewSummary.textContent = mod.summary;
+
+        previewHighlights.innerHTML = '';
+        mod.highlights.forEach(function (point) {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2.5 text-sm text-[#D1D1D6]';
+          li.innerHTML =
+            '<svg class="w-4 h-4 text-[#A3FF12] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' +
+            '<span>' + point + '</span>';
+          previewHighlights.appendChild(li);
+        });
+
+        previewMenuRows.innerHTML = '';
+        mod.menu.forEach(function (row) {
+          const div = document.createElement('div');
+          div.className = 'flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/[0.06] border border-white/10';
+          div.innerHTML =
+            '<div>' +
+              '<div class="text-xs font-semibold text-white">' + row.label + '</div>' +
+              '<div class="text-[11px] text-[#A1A1A6]">' + row.detail + '</div>' +
+            '</div>' +
+            '<svg class="w-4 h-4 text-[#A3FF12]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+          previewMenuRows.appendChild(div);
+        });
+      }
+
+      dockTabs.forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          selectModule(btn.getAttribute('data-module'));
+        });
+
+        btn.addEventListener('mouseenter', function () {
+          dockTabs.forEach(function (other, otherIdx) {
+            other.classList.remove('is-hovered', 'is-neighbor');
+            if (otherIdx === idx) other.classList.add('is-hovered');
+            else if (Math.abs(otherIdx - idx) === 1) other.classList.add('is-neighbor');
+          });
+        });
+
+        btn.addEventListener('mouseleave', function () {
+          dockTabs.forEach(function (other) {
+            other.classList.remove('is-hovered', 'is-neighbor');
+          });
+        });
+      });
+
+      // Initialize default module preview
+      selectModule('games');
+    })();
+  </script>
 </body>
 </html>
