@@ -72,17 +72,6 @@ Arctic | https://testingcf.jsdelivr.net/gh/seattleschools/media@main/batch/Linkl
 
 Arsenic | https://esm.sh/gh/daplayboicarti/arsenic@main/arsenic.svg
 
-Astra | https://s3.amazonaws.com/learn-for-free/index.html
-Astra | https://student-def735c8fb.meowd.rest/
-Astra | https://s3.amazonaws.com/jacob-institute/index.html
-Astra | https://s3.amazonaws.com/scienceisweird/index.html
-Astra | https://gxi.drbijaytamang.com.np/
-Astra | https://s3.amazonaws.com/biologymidterm/index.html
-Astra | https://s3.amazonaws.com/imsofly/index.html
-Astra | https://s3.amazonaws.com/calcisfun/index.html
-Astra | https://s3.amazonaws.com/tryinghardestcalc/index.html
-Astra | https://cdn.jsdelivr.net/gh/dragonx-astra/astra-svg@latest/logo.svg#/
-
 Astral | https://storage.googleapis.com/astralwebsite/index.html
 Astral | https://storage.googleapis.com/passedtest/index.html
 Astral | https://storage.googleapis.com/upperlevel/index.html
