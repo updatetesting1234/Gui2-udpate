@@ -2,7 +2,7 @@ this is for a gui im working on in apple shortcuts.
 the gui is for school ipads or macs it contains some fetures that can bypass basic app locking or classroom watching.
 it also has some game websites on it that are quite good stay tuned for updates.
 the link for icloud is here -,
-https://www.icloud.com/shortcuts/677e2a1f9fff4648a93730cbf4c97f2a
+https://www.icloud.com/shortcuts/9b7e81ae5eee4a2695ae75141dec9069
 
 link to chatroom -,
 https://www.icloud.com/shortcuts/d343ef8317ac4a8b8a9c2b9be1782a0f
